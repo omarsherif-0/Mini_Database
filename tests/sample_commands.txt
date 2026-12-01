@@ -1,0 +1,91 @@
+# Mini Database - sample command file
+# Run it with:   RUN tests/sample_commands.txt      (inside the program)
+#           or:  ./minidb --run tests/sample_commands.txt
+# Lines starting with # are comments; they are printed so the output explains itself.
+# The file leaves the dataset unchanged: the demo record it inserts is deleted again,
+# and SAVE writes to a separate file (demo_saved_copy.txt in the current folder).
+
+# ---- Help and the dataset (F1, F7) ----
+HELP
+FIELDS
+# One record by id: answered by the primary HASH index on id (always present).
+SHOW 130
+# Show fewer columns so result tables fit the screen (F8).
+COLUMNS id date home away home_goals away_goals result referee
+
+# ---- Exact match: first without an index (full scan), then with a HASH index (F4, F6, F7) ----
+FIND home = Liverpool
+CREATE HASH INDEX ON home
+FIND home = liverpool
+
+# ---- AVL indexes, range queries, three indexes at once (F5, F6) ----
+CREATE AVL INDEX ON home_goals
+CREATE AVL INDEX ON date
+INDEXES
+FIND home_goals BETWEEN 4 AND 9
+# No index on home_shots, so this range query falls back to a full scan.
+FIND home_shots > 30
+# Duplicates: 120 records share home_goals = 1, all stored in one AVL node.
+COUNT WHERE home_goals = 1
+
+# ---- Conditions on two different fields (F7) ----
+FIND home = Arsenal AND home_goals >= 3
+FIND date BETWEEN 2024-12-20 AND 2024-12-31 AND result = A ORDER BY date
+# OR where both conditions have an index: union of a HASH and an AVL result.
+FIND home = Liverpool OR home_goals >= 6
+FIND referee CONTAINS Oliver AND result = D
+
+# ---- Sorted listings, top-k, minimum / maximum (F5) ----
+SORT date DESC LIMIT 5
+SORT home_shots DESC LIMIT 5
+TOP 5 home_goals
+BOTTOM 3 home_goals
+MIN away_goals
+MAX away_shots
+
+# ---- Count and average over matching records (F7) ----
+COUNT WHERE result = D
+COUNT WHERE home = Liverpool AND result = H
+AVG home_goals WHERE home = "Man City"
+AVG away_goals
+
+# ---- The AVL tree: height, node count and structure (F5) ----
+TREE home_goals
+
+# ---- Record management keeps every index consistent (F2, F6) ----
+# A DEMO record (made-up numbers, not part of the real dataset); it is deleted again below.
+INSERT date=2025-06-01 home=Liverpool away="Demo FC" home_goals=9 away_goals=0 result=H referee="Demo Ref" home_shots=30 away_shots=1 home_on_target=15 away_on_target=0 home_corners=12 away_corners=0
+SHOW 381
+FIND home_goals = 9
+FIND home = Liverpool AND date > 2025-05-30
+UPDATE 381 SET home=Arsenal, home_goals=8
+FIND home_goals = 9
+FIND home_goals = 8 AND home = Arsenal
+TOP 1 home_goals
+DELETE 381
+SHOW 381
+TOP 1 home_goals
+
+# ---- Removing an index while running (F6) ----
+DROP HASH INDEX ON home
+FIND home = Liverpool AND result = D
+INDEXES
+
+# ---- Invalid commands give clear errors and never stop the program (F7) ----
+FLY to the moon
+FIND hom = Liverpool
+FIND home_goals = three
+TOP five home_goals
+FIND home = Arsenal AND away = Chelsea OR result = D
+INSERT id=5 date=2025-01-01 home=X away=Y home_goals=1 away_goals=1 result=D referee=Z home_shots=1 away_shots=1 home_on_target=1 away_on_target=1 home_corners=1 away_corners=1
+DROP HASH INDEX ON id
+
+# ---- Measuring the speed-up of the indexes (F9) ----
+BENCHMARK home = Arsenal SCALE 20
+BENCHMARK home_goals >= 5 SCALE 20
+BENCHMARK SORT home_shots SCALE 20
+
+# ---- Saving (F2) and the remaining display commands ----
+SAVE demo_saved_copy.txt
+COLUMNS ALL
+LIST LIMIT 3

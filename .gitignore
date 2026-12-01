@@ -1,0 +1,16 @@
+# Build output and executables are not submitted
+build/
+cmake-build-*/
+*.exe
+*.o
+*.obj
+minidb
+index_test
+.vs/
+.vscode/
+.idea/
+# File written by the SAVE command in tests/sample_commands.txt
+demo_saved_copy.txt
+
+.DS_Store
+__MACOSX/
